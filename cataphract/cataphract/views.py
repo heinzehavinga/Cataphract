@@ -25,24 +25,83 @@ class CommanderViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated] 
 
 
+
+
 class CommanderMap(APIView):
-     
     """
-    Sends back the currect Commandeer back.
+    Sends back the current Commander back.
 
     * Requires token authentication.
     * Only admin users are able to access this view.
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, discordid, format=None):
+    def get(self, request, discordid, channelid, format=None):
         player = Player.objects.get(discord_id=discordid) #TODO: make sure the Discordbots already gets the Commander instead 
-        commander = player.commander_set.first()
+        commander = player.commander_set.filter(discord_channel_id=channelid).first()
         army = commander.army_set.first() #TODO: Make this capable of not picking the wrong army if a commander has more armies (which shouldn't be a thing, but it probably will happen)
         #TODO turn this into an image
         response = moraleCheck(commander, army)
 
         return Response(response)
+
+
+
+
+class ContextCheck(APIView):
+    """
+    Check if a / commands has been given in a channel that is allow
+    Most of the time this is the private Commanderchannel
+
+    * Requires token authentication.
+    """
+    def get(self, request, discordid, channelid, format=None):
+        """
+        Makes a morale check, applies the results, reports back the outcome
+        """
+        player = Player.objects.get(discord_id=discordid)
+        commander = player.commander_set.filter(discord_channel_id=channelid).first()
+        army = commander.army_set.first() #TODO: Make this capable of not picking the wrong army if player has more armies (which shouldn't be a thing, but it probably will happen)
+        response = moraleCheck(commander, army)
+
+        return Response(response)
+    
+
+class OrderList(APIView):
+    """
+    Returns list of legal orders
+
+    * Requires token authentication.
+    """
+    def get(self, request, discordid, channelid, format=None):
+        """
+        Makes a morale check, applies the results, reports back the outcome
+        """
+        player = Player.objects.get(discord_id=discordid)
+        commander = player.commander_set.filter(discord_channel_id=channelid).first()
+        army = commander.army_set.first()
+        #Check if other army is present in same hex
+        ArmyPresent = True
+        #Check if other army is in harrying range
+        ArmyHarry = True
+        #Check if on stronghold
+        Stronghold = True
+
+        orderList = {
+        "Move": True,
+        "Rest": True,
+        "Build": True,
+        "Recruit": True,
+        "Forage": True, 
+        "Siege": Stronghold, #Only if on city
+        "Battle": ArmyPresent, 
+        "HarryKill": ArmyPresent,
+        "HarryTorch": ArmyPresent,
+        "HarrySteal": ArmyPresent,
+        "Operations": True
+        }
+
+        return Response(orderList)
 
 
 class MoraleCheck(APIView):
@@ -54,12 +113,12 @@ class MoraleCheck(APIView):
     """
     # authentication_classes = [authentication.TokenAuthentication] #This might be something cool to look into
 
-    def get(self, request, discordid, format=None):
+    def get(self, request, discordid, channelid, format=None):
         """
         Makes a morale check, applies the results, reports back the outcome
         """
         player = Player.objects.get(discord_id=discordid)
-        commander = player.commander_set.first()
+        commander = player.commander_set.filter(discord_channel_id=channelid).first()
         army = commander.army_set.first() #TODO: Make this capable of not picking the wrong army if player has more armies (which shouldn't be a thing, but it probably will happen)
         response = moraleCheck(commander, army)
 
@@ -120,13 +179,13 @@ class Commandersheet(APIView):
     # authentication_classes = [authentication.TokenAuthentication] #This might be something cool to look into
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, discordid, format=None):
+    def get(self, request, discordid, channelid, format=None):
         """
         Returns a Army Sheet.
         """
         response = {}
         player = Player.objects.get(discord_id=discordid)
-        commander = player.commander_set.first()
+        commander = player.commander_set.filter(discord_channel_id=channelid).first()
         response['commander'] = commander.name
         response['relation'] = ""
         if commander.relation_name is not None:
@@ -161,13 +220,13 @@ class CalculateRecruit(APIView):
     # authentication_classes = [authentication.TokenAuthentication] #This might be something cool to look into
     permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, discordid, format=None):
+    def get(self, request, discordid, channelid, format=None):
         """
         Returns a calculation of what sort of army you would recruit.
         """
         response = {}
         player = Player.objects.get(discord_id=discordid)
-        commander = player.commander_set.first()
+        commander = player.commander_set.filter(discord_channel_id=channelid).first()
         response['commander'] = commander.name
         response['age'] = commander.age
         response['faction'] = commander.faction.name
@@ -186,9 +245,8 @@ class SendMessage(APIView):
     """
     # authentication_classes = [authentication.TokenAuthentication] #This might be something cool to look into
     
-    def post(self, request, format=None):
+    def post(self, request, discordid, channelid, recievingcommander, format=None):
         # transfer_data = request.data
-        # #Is this a legal transfer, as in are both commanders in the same hex?
         # transfer_data.recieving_commander
         message = playerMessage()
         return True
@@ -197,18 +255,19 @@ class SendMessage(APIView):
 
 
 class TransferSupplies(APIView):
-    def post(self, request, format=None):
+    def post(self, request, discordid, channelid, recievingcommander, format=None):
         #Is this a legal transfer, as in are both commanders in the same hex?
+        
         #TODO: How to 
         return True
 
 class TransferWagons(APIView):
-    def post(self, request, format=None):
+    def post(self, request, discordid, channelid, recievingcommander, format=None):
         #Is this a legal transfer, as in are both commanders in the same hex?
         return True
 
 class  TransferDetachments(APIView):
-    def post(self, request, format=None):
+    def post(self, request, discordid, channelid, recievingcommander, format=None):
         
         # transfer_data = request.data
         # #Is this a legal transfer, as in are both commanders in the same hex?

@@ -3,6 +3,10 @@ from discord.ext import tasks
 from discord import app_commands
 from discord.ext import commands 
 
+
+async def channel_check(user_id, channel_id):
+    return True
+
 class OrderSelect(discord.ui.Select):
     def __init__(self):
         options=[

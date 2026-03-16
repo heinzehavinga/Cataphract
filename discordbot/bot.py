@@ -7,8 +7,8 @@ import time
 from discord.ext import tasks
 from discord import app_commands
 from discord.ext import commands 
-from classes.orders import *
-from classes.sheets import *
+from discordbot.classes.commandlogic import *
+from discordbot.classes.sheets import *
 load_dotenv() 
 
 #TODO: Kunnen we Select Menu https://support-dev.discord.com/hc/en-us/articles/6382655804311-Select-Menus-FAQ
@@ -65,13 +65,7 @@ class CataphractBot(discord.Client):
             
             await message.channel.send(morale_outcome)
 
-        if '/armysheet' in message.content.lower():
-            r = requests.get(f'http://{django_url}:{django_port}/cataphract/commandersheet/{message.author.id}', auth=(os.getenv('API_USER'), os.getenv('API_PASSWORD')))
-            sheet = r.json()
-            sheet_message = format_army_sheet(sheet)
-            
-            await message.channel.send(sheet_message)
-
+       
         if '/calculaterecruit' in message.content.lower():
             r = requests.get(f'http://{django_url}:{django_port}/cataphract/calculaterecruit/{message.author.id}', auth=(os.getenv('API_USER'), os.getenv('API_PASSWORD')))
             sheet = r.json()
@@ -182,12 +176,31 @@ if __name__ == '__main__':
     
     client = CataphractBot()
     
+    #TODO: make a general parent class that checks if the command is placed in the right channel.
+    # (maybe allowed_contexts can help with this check? you can use add_check to add a check)
+    
     @client.tree.command(name="order", description="Open order flow")    
     async def order(interaction: discord.Interaction):
         view = OrderView(timeout=60.0)
-        # send the message and keep reference to it so view can edit later
         await interaction.response.send_message("Give an order to your army:", view=view, ephemeral=True)
-        view.message = await interaction.original_response()
+        view.message = await interaction.original_response()  
+    
+    @client.tree.command(name="armysheet", description="Gives you your armysheet")    
+    async def armysheet(interaction: discord.Interaction):
+        
+        context_check = await channel_check(interaction.user.id, interaction.channel_id)
+        if context_check:
+            interaction.channel.id
+            r = requests.get(f'http://{django_url}:{django_port}/cataphract/commandersheet/{interaction.user.id}', auth=(os.getenv('API_USER'), os.getenv('API_PASSWORD')))
+            sheet = r.json()
+            sheet_message = format_army_sheet(sheet)
+            return interaction.response.send_message(sheet_message)
+        else:
+            return interaction.response.send_message("This command is not allowed here")
+
+     
+            
+        
     
     client.run(os.getenv('DISCORD_TOKEN'))
 

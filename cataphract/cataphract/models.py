@@ -156,6 +156,7 @@ class Hex(models.Model):
 class Player(models.Model):
     name = models.CharField(max_length=200, default=faker.name)
     discord_id = models.BigIntegerField(default=0)
+    referee = models.BooleanField(default=False)
     notes = models.TextField()
     def __str__(self):
         return self.name
@@ -164,6 +165,7 @@ class Commander(models.Model): #Need to add perks and feats! How will we program
     list_display = ("name", "faction")
     name = models.CharField(max_length=200, default=faker.name)
     player_id = models.ForeignKey(Player, on_delete=models.PROTECT, blank=True, null=True)
+    discord_channel_id = models.CharField(max_length=200, blank=True, null=True, unique=True)
     age = models.IntegerField(default=18) #This should probably be a DateField
     bio = models.TextField()
     # portrait = models.ImageField(upload_to='portraits/', blank=True, null=True) #TODO: does this allow to look at already uploaded files

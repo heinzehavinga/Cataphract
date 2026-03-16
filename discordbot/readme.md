@@ -1,3 +1,12 @@
+Current objective:
+- Let discord bot create a private channel for every commander connected to a player.
+- Make sure commands can only be given in the right channel
+- Make an order list based on the current commanders context (on stronghold, army on same hex etc.)
+- Make a table that contains all orders, and a default time it takes
+- Fold actions (instant orders) into this list (time = 0)
+- Make an UI flow on Discord for every order (logic behind it doesn't have to be present yet, just return True for now)
+
+
 
 #TODO:
 # Add a Discord template, that can set up all the things (you can do this to an init function)
@@ -18,4 +27,3 @@
     #Maybe run docker without token and it spits out the link to you, you add it to the server and it gives you a token you need.
     #Or create a little github page that generates the correct Oath2 settings
 
-#We need a startup script that show you if you've set all your permissions correctly
