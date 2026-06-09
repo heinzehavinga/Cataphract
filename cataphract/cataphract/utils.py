@@ -1,4 +1,5 @@
 from copy import copy
+import math
 from pathlib import Path
 import random
 import re
@@ -59,72 +60,17 @@ def is_fort(hex):
     return hex.type in fort_types
 
 def hex_distance(a, b):
-    print("from", a, "  to  ", b)
-    open = set()
-    closed = set()
-    hexes = {a.id: a, b.id: b}
-
-    for n in a.get_adjacent:
-        n.parent = a
-        n.distance = 1
-        n.hereusement = abs(b.x - n.x) + abs(b.y - n.y)
-        hexes[n.id] = n
-        open.add(n.id)
-    
-    goal = None
-
-    while open:
-        print(open)
-        sorted_open = list(open)
-        sorted_open.sort(key=lambda x: hexes[x].hereusement, reverse=False)
-        o = hexes[sorted_open[0]]
-        print(f"o.o at [{o.x},{o.y}]", o.hereusement, o.distance)
-        open.remove(o.id)
-        closed.add(o.id)
-        if o.x == b.x and o.y == b.y:
-            goal = o
-            break
-        else:
-            for n in o.get_adjacent:
-                if n.id in hexes:
-                    n = hexes[n.id]
-                else:
-                    hexes[n.id] = n
-
-                if n.id in closed:
-                    print("N in closed!", f"[{n.x}, {n.y}]")
-                    print("N in closed!", f"[{n.x}, {n.y}]", n.distance)
-                    if n.distance > (o.distance + 1):
-                        n.distance = o.distance + 1
-                        n.parent = o
-                        print("N updated!", f"[{n.x}, {n.y}]", n.distance)
-                    continue
-                if n.id in open:
-                    print("N in open!", n.id, f"[{n.x}, {n.y}]")
-                    print("N in open!", n.distance)
-                    continue
-                n.distance = o.distance + 1
-                n.parent = o
-                n.hereusement = abs(b.x - n.x) + abs(b.y - n.y)
-                open.add(n.id)
-    
-    distance = 0
-    while goal.x != a.x and goal.y != a.y:
-        distance += 1
-        goal = goal.parent
-    print("done", distance)
+    dX = abs(a.x - b.x) * .75
+    aY = a.y
+    bY = b.y
+    if a.x%2 == 1:
+        aY += .5
+    if b.x%2 == 1:
+        bY += .5
+    dY = abs(aY - bY)
+    distance = math.hypot(dX, dY)
+    # return math.ceil(distance)
     return distance
-        
-    # # return (abs(a.x - b.x) + abs(a.y - b.y)) / 2
-    # dX = abs(a.x - b.x) * 0.75
-    # dY = abs(a.y - b.y)
-    # print(a, b, dX, dY)
-    # if dX > 0 and dY > 0:
-    #     print("  dY - 1")
-    #     dY -= 1
-    # return dX + dY
-    #     # for a in hex.get_adjacent():
-
 
 def hextype_to_name(Hex):
     r = hextypes.get(Hex.type, None)
