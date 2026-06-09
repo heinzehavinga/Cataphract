@@ -9,7 +9,9 @@ from django.db.models import Sum, Q, Max, Avg
 import math
 from datetime import datetime
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.core.files.storage import default_storage
+from operator import or_
 
 
 from .utils import hextype_to_name, is_fort
@@ -36,9 +38,26 @@ class World(models.Model):
 
 
 class Faction(models.Model):
-    #TODO: Add a banner image
     name = models.CharField(max_length=200, default=faker.first_name)
     bio = models.TextField(help_text = "A little bio for the faction, who are they, what drives them etc.")
+    color = models.IntegerField(default=0)
+    banner = models.ImageField(upload_to='banners/', null=True, blank=True) #TODO: does this allow to look at already uploaded files
+
+    def set_color(self, rgb):
+        value = int(f"{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}", 16)
+        self.color = value
+        self.save(update_fields = ['color'])
+    
+    def get_color(self):
+        value = self.color
+        print("get color:", self.id)
+        return (random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255))
+        return (
+            (value >> 16) & 0xFF,
+            (value >> 8) & 0xFF,
+            value & 0xFF
+        )
+
     def __str__(self):
         return self.name
 
@@ -125,6 +144,7 @@ class Region(models.Model): #TODO: Regions no longer exsist in rulesset
     bio = models.TextField()
     faction = models.ForeignKey(Faction, on_delete=models.PROTECT, blank=True)
     last_recruitement = models.DateTimeField("last recruitment", default=timezone.now)
+    fort = models.ForeignKey('Hex', on_delete=models.SET_NULL, blank=True, null=True, related_name="capital_of")
     def __str__(self):
         return self.name
 
@@ -142,7 +162,7 @@ class Hex(models.Model):
     tile = models.CharField(max_length=200, blank=True, null=True)
 
     map = models.ForeignKey(Map, on_delete=models.PROTECT, blank=True, null=True, related_name="hexes")
-    region = models.ForeignKey(Region, on_delete=models.PROTECT, blank=True, null=True) #TODO: Should be change to stronghold
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, blank=True, null=True, related_name="hexes") #TODO: Should be change to stronghold
     settlement_score = models.IntegerField(default=20) #TODO: create algorithm to calculate this automatically
     ## All roads start in the middle 1 top and then clockwise
     road = models.BooleanField(default=True)
@@ -158,9 +178,34 @@ class Hex(models.Model):
     def get_type_name(self):
         return hextype_to_name(self)
 
+    @cached_property
+    def get_adjacent(self):
+        if self.x%2 == 0:
+            # in case over even, hex left is, left Down 
+            hexes = Hex.objects.filter(or_(
+                or_(Q(x=self.x-1, y__gte=self.y-1, y__lte=self.y),
+                    Q(x=self.x+1, y__gte=self.y-1, y__lte=self.y)),
+                or_(Q(x=self.x, y=self.y-1),
+                    Q(x=self.x, y=self.y+1)),
+            ))
+        else:
+            # in case over even, hex left is, left Down 
+            hexes = Hex.objects.filter(or_(
+                or_(Q(x=self.x-1, y__gte=self.y, y__lte=self.y+1),
+                    Q(x=self.x+1, y__gte=self.y, y__lte=self.y+1)),
+                or_(Q(x=self.x, y=self.y-1),
+                    Q(x=self.x, y=self.y+1)),
+            ))
+        return hexes
+
+
     @property
     def get_neighbours(self):
-        "Returns Neighbouring hexes and the travel costs."
+        """Returns Neighbouring hexes and the travel costs."""
+        if self.x%2 == 0:
+            # in case over even, hex left is, left Down 
+            hexes = self.hex_set.filter(x=0)
+
 #Please add a description of this to the wiki!
         #Check if x position is even or uneven.
         # in case over even, hex left is, left Down 

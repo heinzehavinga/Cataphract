@@ -4,7 +4,7 @@
 # All know hexes outside scout range through ObservedHex.
 # Make more transparant/grey based on time since last seen?
 
-from cataphract.models import Commander, Map
+from cataphract.models import Commander, Map, Faction, Region
 from django.conf import settings
 from .utils import hex_distance, hextypes
 from PIL import Image, ImageDraw
@@ -70,6 +70,7 @@ def render_map(map: Map) -> Image:
 
 def render_region_layer(map: Map) -> Image:
     size = 72
+    faction_colors = {}
 
     # Make bitmap at correct size
     target = Image.new("RGB", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255))
@@ -79,8 +80,10 @@ def render_region_layer(map: Map) -> Image:
         if hex.x%2==1:
             y += size/2
         
-        # print(hex, hex.region)
-        img = create_hexagon(size=size, color=(random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255)))
+        if not hex.region in faction_colors:
+            faction_colors[hex.region] = hex.region.faction.get_color()
+            print("added color", faction_colors[hex.region])
+        img = create_hexagon(size=size, color=faction_colors[hex.region])
         y -= math.floor((img.size[1] - size)/2)
         x -= math.floor((img.size[0] - size)/2)
         target.paste(img, (math.ceil(x), math.ceil(y)), img)
@@ -99,26 +102,35 @@ def make_map(mapid: Map, commander:Commander = None) -> None:
     print("saving to:", f"{settings.MEDIA_ROOT}/maps/{map.name}.png")
     target.save(f"{settings.MEDIA_ROOT}/maps/{map.name}.png")
 
-def find_closest_fort(map, forts):
-    result = {}
+def find_closest_fort(hex, forts):
+    if hex.is_fort:
+        return hex
 
-    for hex in map.hexes.all():
-        if hex.is_fort:
-            result[hex] = hex  # Important hexes are closest to themselves
-            continue
+    distances = []
+    for fort in forts:
+        dist = hex_distance(hex, fort)
+        distances.append((dist, fort))
 
-        distances = []
-        for fort in forts:
-            dist = hex_distance(hex, fort)
-            distances.append((dist, fort))
-
-        min_dist = min(distances, key=lambda x: x[0])[0]
-        candidates = [h for dist, h in distances if dist == min_dist]
-        result[hex] = random.choice(candidates)
-
-    return result
+    min_dist = min(distances, key=lambda x: x[0])[0]
+    candidates = [h for dist, h in distances if dist == min_dist]
+    return random.choice(candidates)
 
 def calculate_regions(map: Map) -> None:
+    neutral_faction, _ = Faction.objects.get_or_create(name="Neutral")
+    forts = [hex for hex in map.hexes.all() if hex.is_fort]
+    print("Discovered", len(forts), "regions")
+    
+    for fort in forts:
+        region, created = Region.objects.get_or_create(map=map, faction=neutral_faction, fort=fort)
+        print("added", region, created)
+
+    for hex in map.hexes.all():
+        print("get fort voor", hex)
+        fort = find_closest_fort(hex, forts)
+        hex.region = fort.region
+        hex.save(update_fields=['region'])
+        print("updated hex", hex, "region to", hex.region)
+        
     #TODO:
     # make forts as found on map
     # make neutral faction
