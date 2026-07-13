@@ -50,6 +50,29 @@ def create_hexagon(size=72, color=(128, 0, 128)):
     draw.polygon(points, fill=color)
     return img
 
+def create_hex_border(size=72, colors=None):
+    # Create a blank image with transparent background
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    # Calculate hexagon points (flat top)
+    half = size // 2
+    quarter = size // 4
+    points = [
+        (quarter+1, 0),
+        (quarter + half -2, 0),
+        (size -2, half),
+        (quarter + half -2, size -1),
+        (quarter+1, size -1), 
+        (1, half),
+        (quarter, 0),  # Same as the first.
+    ]
+
+    # Draw the hexagon
+    for i in range(0, 6):
+        draw.line((points[i], points[i+1]), fill=colors[i], width=2)
+    return img
+
 def render_map(map: Map) -> Image:
     size = 72
     tileset = get_tileset()
@@ -70,20 +93,84 @@ def render_map(map: Map) -> Image:
 
 def render_region_layer(map: Map) -> Image:
     size = 72
-    faction_colors = {}
+    region_colors = {}
 
     # Make bitmap at correct size
-    target = Image.new("RGB", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255))
+    target = Image.new("RGBA", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255, 0))
     for hex in map.hexes.all():
         x = hex.x * (size*.75)
         y = hex.y * size
         if hex.x%2==1:
             y += size/2
         
-        if not hex.region in faction_colors:
-            faction_colors[hex.region] = hex.region.faction.get_color()
-            print("added color", faction_colors[hex.region])
-        img = create_hexagon(size=size, color=faction_colors[hex.region])
+        if not hex.region in region_colors:
+            region_colors[hex.region] = (random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255))
+        img = create_hexagon(size=size, color=region_colors[hex.region])
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    return target
+
+def render_region_bounds_layer(map: Map) -> Image:
+    size = 72
+
+    # Make bitmap at correct size
+    target = Image.new("RGBA", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255, 0))
+    for hex in map.hexes.all():
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        colors = [(0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)]
+        for i, n in hex.get_sorted_adjacent.items():
+            if n.region != hex.region:
+                colors[i] = (64, 64, 64, 255)
+        img = create_hex_border(size=size, colors=colors)
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    return target
+
+def render_faction_layer(map: Map) -> Image:
+    size = 72
+    faction_colors = {}
+
+    # Make bitmap at correct size
+    target = Image.new("RGBA", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255, 0))
+    for hex in map.hexes.all():
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+        
+        if not hex.region.faction in faction_colors:
+            faction_colors[hex.region.faction] = (random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255))
+        img = create_hexagon(size=size, color=faction_colors[hex.region.faction])
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    return target
+
+def render_faction_bounds_layer(map: Map) -> Image:
+    size = 72
+    faction_colors = {}
+
+    # Make bitmap at correct size
+    target = Image.new("RGBA", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255, 0))
+    for hex in map.hexes.all():
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        colors = [(0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)]
+        for i, n in hex.get_sorted_adjacent.items():
+            if n.region.faction != hex.region.faction:
+                if not hex.region.faction in faction_colors:
+                    faction_colors[hex.region.faction] = (random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255))
+                colors[i] = faction_colors[hex.region.faction]
+        img = create_hex_border(size=size, colors=colors)
         y -= math.floor((img.size[1] - size)/2)
         x -= math.floor((img.size[0] - size)/2)
         target.paste(img, (math.ceil(x), math.ceil(y)), img)
@@ -125,12 +212,11 @@ def calculate_regions(map: Map) -> None:
         print("added", region, created)
 
     for hex in map.hexes.all():
-        print("get fort voor", hex)
         fort = find_closest_fort(hex, forts)
         hex.region = fort.region
         hex.save(update_fields=['region'])
         print("updated hex", hex, "region to", hex.region)
-        
+
     #TODO:
     # make forts as found on map
     # make neutral faction

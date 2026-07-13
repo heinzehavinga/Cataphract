@@ -33,9 +33,25 @@ body.map {
         flex-direction: row;
         overflow: hidden;
     }
+
+    .none {
+        display: none;
+    }
     
     #region-overlay {
         opacity: 0.5;
+        pointer-events: none;
+    }
+    #region-bounds-overlay {
+        opacity: 1;
+        pointer-events: none;
+    }
+    #faction-overlay {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    #faction-bounds-overlay {
+        opacity: 1;
         pointer-events: none;
     }
 

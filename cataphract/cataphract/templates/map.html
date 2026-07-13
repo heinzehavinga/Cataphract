@@ -13,6 +13,14 @@
                 {% csrf_token %}
                 <input type="submit" value="Calculate Regions">
             </form>
+            <form action="/cataphract/map/1?calc=overlays" method="POST">
+                {% csrf_token %}
+                <input type="submit" value="Re-render Overlays">
+            </form>
+            <button class="layer-toggle" target="region-overlay">Toggle Regions</button>
+            <button class="layer-toggle" target="region-bounds-overlay">Toggle Region Bounds</button>
+            <button class="layer-toggle" target="faction-overlay">Toggle Factions</button>
+            <button class="layer-toggle" target="faction-bounds-overlay">Toggle Faction Bounds</button>
         </header>
         <main>
             <section id="map-section">
@@ -22,17 +30,20 @@
                     <area shape="poly" coords="{{ hex|coords }}" alt="!!" href="" id="{{ hex.id }}"data-x="{{ hex.x }}" data-y="{{ hex.y }}">
                     {% endfor %}
                 </map>
-                <img src="/media/{{ layerRegionSrc }}" class="map-overlay" id="region-overlay">
+                <img src="/media/{{ layerRegionSrc }}" class="map-overlay none" id="region-overlay">
+                <img src="/media/{{ layerRegionBoundsSrc }}" class="map-overlay none" id="region-bounds-overlay">
+                <img src="/media/{{ layerFactionSrc }}" class="map-overlay none" id="faction-overlay">
+                <img src="/media/{{ layerFactionBoundsSrc }}" class="map-overlay none" id="faction-bounds-overlay">
                 <div id="cursor"></div>
             </section>
-             <section id="pallet-section">
+             <section id="pallet-section">             
                 {% for type, files in pallet.items %}
                 <div class="tile-container">
                     <img class="tile random" data-type="{{type}}" data-tile="random" data-tilename="{{palletMap|get_item:type}}" src="/media/{{files.0}}"></img>
                     <details class="tile-list">
                         <summary></summary>
                         {% for src in files %}
-                            <img class="tile" data-type="{{type}}" data-tole="{{src}}" src="/media/{{src}}"></img>
+                            <img class="tile" data-type="{{type}}" data-tile="{{src}}" src="/media/{{src}}"></img>
                         {% endfor %}
                     </details>
                 </div>

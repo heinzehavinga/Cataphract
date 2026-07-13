@@ -50,8 +50,6 @@ class Faction(models.Model):
     
     def get_color(self):
         value = self.color
-        print("get color:", self.id)
-        return (random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255))
         return (
             (value >> 16) & 0xFF,
             (value >> 8) & 0xFF,
@@ -102,6 +100,12 @@ class Map(models.Model):
     world = models.ForeignKey(World, on_delete=models.PROTECT, blank=False, null=False)
     image = models.ImageField(upload_to='maps/', blank=True, null=True)
     region_image = models.ImageField(upload_to='maps/', blank=True, null=True)
+    region_bounds_image = models.ImageField(upload_to='maps/', blank=True, null=True)
+    faction_image = models.ImageField(upload_to='maps/', blank=True, null=True)
+    faction_bounds_image = models.ImageField(upload_to='maps/', blank=True, null=True)
+    population_image = models.ImageField(upload_to='maps/', blank=True, null=True)
+    rivers_image = models.ImageField(upload_to='maps/', blank=True, null=True)
+    roads_image = models.ImageField(upload_to='maps/', blank=True, null=True)
 
     def render(self):
         from cataphract.mapimage import render_map
@@ -113,20 +117,57 @@ class Map(models.Model):
         django_file = File(img_io, name=f"{self.name}.jpg")
         self.image.save(f"{self.name}.jpg", django_file, save=True)
         print("done. re-rendered and saved map:", self.image)
-        print(default_storage)
         default_storage.delete(old_file)
     
-    def render_layer_region(self):
+    def render_region_layer(self):
         from cataphract.mapimage import render_region_layer
         old_file = self.region_image.name
         target = render_region_layer(self)
         img_io = BytesIO()
-        target.save(img_io, format='JPEG', quality=90)
+        target.save(img_io, format='PNG') #  transparency=0
         img_io.seek(0)
-        django_file = File(img_io, name=f"{self.name}_layer_region.jpg")
-        self.region_image.save(f"{self.name}_layer_region.jpg", django_file, save=True)
+        django_file = File(img_io, name=f"{self.name}_layer_region.png")
+        self.region_image.save(f"{self.name}_layer_region.png", django_file, save=True)
         print("done. re-rendered and saved map:", self.region_image)
-        print(default_storage)
+        if old_file:
+            default_storage.delete(old_file)
+    
+    def render_region_bounds_layer(self):
+        from cataphract.mapimage import render_region_bounds_layer
+        old_file = self.region_bounds_image.name
+        target = render_region_bounds_layer(self)
+        img_io = BytesIO()
+        target.save(img_io, format='PNG') # transparency=0
+        img_io.seek(0)
+        django_file = File(img_io, name=f"{self.name}_layer_region_bounds.png")
+        self.region_bounds_image.save(f"{self.name}_layer_region_bounds.png", django_file, save=True)
+        print("done. re-rendered and saved map:", self.region_bounds_image)
+        if old_file:
+            default_storage.delete(old_file)
+    
+    def render_faction_layer(self):
+        from cataphract.mapimage import render_faction_layer
+        old_file = self.faction_image.name
+        target = render_faction_layer(self)
+        img_io = BytesIO()
+        target.save(img_io, format='PNG') #  transparency=0
+        img_io.seek(0)
+        django_file = File(img_io, name=f"{self.name}_layer_faction.png")
+        self.faction_image.save(f"{self.name}_layer_faction.png", django_file, save=True)
+        print("done. re-rendered and saved map:", self.faction_image)
+        if old_file:
+            default_storage.delete(old_file)
+    
+    def render_faction_bounds_layer(self):
+        from cataphract.mapimage import render_faction_bounds_layer
+        old_file = self.faction_bounds_image.name
+        target = render_faction_bounds_layer(self)
+        img_io = BytesIO()
+        target.save(img_io, format='PNG') # transparency=0
+        img_io.seek(0)
+        django_file = File(img_io, name=f"{self.name}_layer_faction_bounds.png")
+        self.faction_bounds_image.save(f"{self.name}_layer_faction_bounds.png", django_file, save=True)
+        print("done. re-rendered and saved map:", self.faction_bounds_image)
         if old_file:
             default_storage.delete(old_file)
 
@@ -197,6 +238,36 @@ class Hex(models.Model):
                     Q(x=self.x, y=self.y+1)),
             ))
         return hexes
+
+    @cached_property
+    def get_sorted_adjacent(self):
+        if self.x%2 == 0:
+            # in case over even, hex left is, left Down 
+            order = [
+                (self.x, self.y - 1),  # Top
+                (self.x + 1, self.y - 1),  # Top-Right
+                (self.x + 1, self.y),  # Bottom-Right
+                (self.x, self.y + 1),  # Bottom
+                (self.x - 1, self.y),  # Bottom-Left
+                (self.x - 1, self.y - 1),  # Top-Left
+            ]
+        else:
+            # in case over even, hex left is, left Down 
+            order = [
+                (self.x, self.y - 1),  # Top
+                (self.x + 1, self.y),  # Top-Right
+                (self.x + 1, self.y + 1),  # Bottom-Right
+                (self.x, self.y + 1),  # Bottom
+                (self.x - 1, self.y + 1),  # Bottom-Left
+                (self.x - 1, self.y),  # Top-Left
+            ]
+
+        hex_lookup = {(hex.x, hex.y): hex for hex in self.get_adjacent}
+        result = {}
+        for idx, (x, y) in enumerate(order):
+            if (x, y) in hex_lookup:
+                result[idx] = hex_lookup[(x, y)]
+        return result
 
 
     @property

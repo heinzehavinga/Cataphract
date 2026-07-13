@@ -26,7 +26,7 @@ const coordToPos = (ox, oy) => {
     return [x, y]
 }
 
-var mapEl, regionEl
+var mapEl, regionEl, regionBoundsEl
 var mapUrl = ""
 const updateHex = async (id, type, tile) => {
     console.log("updateHex")
@@ -47,12 +47,18 @@ const updateHex = async (id, type, tile) => {
         console.log(json)
         mapEl.setAttribute("src", `/media/${json.data['new_src']}`)
         regionEl.setAttribute("src", `/media/${json.data['new_region_src']}`)
+        regionBoundsEl.setAttribute("src", `/media/${json.data['new_region_bounds_src']}`)
+        factionEl.setAttribute("src", `/media/${json.data['new_faction_src']}`)
+        factionBoundsEl.setAttribute("src", `/media/${json.data['new_faction_bounds_src']}`)
     })
     .catch(error => console.error('Error:', error));
 }
 document.addEventListener("DOMContentLoaded", (_) => {
     mapEl = document.getElementById("map-image")
     regionEl = document.getElementById("region-overlay")
+    regionBoundsEl = document.getElementById("region-bounds-overlay")
+    factionEl = document.getElementById("faction-overlay")
+    factionBoundsEl = document.getElementById("faction-bounds-overlay")
     mapUrl = mapEl.getAttribute("src")
     const allTiles = document.querySelectorAll(".tile")
     const cursorEl = document.getElementById("cursor")
@@ -75,6 +81,12 @@ document.addEventListener("DOMContentLoaded", (_) => {
             selectedType = el.dataset.type
             selectedTile = el.dataset.tile
             console.log("selected", selectedType)
+        })
+    })
+
+    document.querySelectorAll(".layer-toggle").forEach((el) => {
+        el.addEventListener("click", (e) => {
+            document.getElementById(el.getAttribute("target")).classList.toggle("none");
         })
     })
 })

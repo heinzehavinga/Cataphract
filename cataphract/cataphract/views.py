@@ -29,6 +29,9 @@ class MapView(TemplateView):
         print("ctx", map.image)
         context['mapSrc'] = map.image
         context['layerRegionSrc'] = map.region_image
+        context['layerRegionBoundsSrc'] = map.region_bounds_image
+        context['layerFactionSrc'] = map.faction_image
+        context['layerFactionBoundsSrc'] = map.faction_bounds_image
         context['name'] = map.name
         context['hexes'] = map.hexes.order_by('y', 'x').all()
         context['pallet'] = utils.get_tileset()
@@ -40,21 +43,40 @@ class MapView(TemplateView):
         # mapid = int(self.kwargs.get('mapid'))
         # map = Map.objects.get(id=mapid)
         # map.render()
-        # map.render_layer_region()
+        # map.render_region_layer()
         return super().get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         try:
             calc_layer = request.GET.get('calc', None)
-            print("calc_layer:", calc_layer)
-            if calc_layer:
+            if calc_layer == "regions":
                 mapid = int(self.kwargs.get('mapid'))
                 map = Map.objects.get(id=mapid)
                 # map.render()
                 map.calculate_regions()
-                map.render_layer_region()
-                return JsonResponse({"status": "success", "data": {'new_src': f"{map.image}", 'new_region_src': f"{map.region_image}"}})
+                map.render_region_layer()
+                map.render_region_bounds_layer()
+                map.render_faction_layer()
+                map.render_faction_bounds_layer()
+                return JsonResponse({"status": "success", "data": {'new_src': f"{map.image}",
+                                                                   'new_region_src': f"{map.region_image}",
+                                                                   'new_region_bounds_src': f"{map.region_bounds_image}",
+                                                                   'new_faction_src': f"{map.render_faction_layer}",
+                                                                   'new_faction_bounds_src': f"{map.render_faction_bounds_layer}",}})
 
+            elif calc_layer == "overlays":
+                mapid = int(self.kwargs.get('mapid'))
+                map = Map.objects.get(id=mapid)
+                # map.render()
+                map.render_region_layer()
+                map.render_region_bounds_layer()
+                map.render_faction_layer()
+                map.render_faction_bounds_layer()
+                return JsonResponse({"status": "success", "data": {'new_src': f"{map.image}",
+                                                                   'new_region_src': f"{map.region_image}",
+                                                                   'new_region_bounds_src': f"{map.region_bounds_image}",
+                                                                   'new_faction_src': f"{map.render_faction_layer}",
+                                                                   'new_faction_bounds_src': f"{map.render_faction_bounds_layer}",}})
 
             data = json.loads(request.body)
             h = Hex.objects.get(id=data['hex_id'])
@@ -66,9 +88,8 @@ class MapView(TemplateView):
             print("update map", map, "hex", h, "to", tile)
             h.save()
             h.map.render()
-            h.map.render_layer_region()
 
-            return JsonResponse({"status": "success", "data": {'new_src': f"{h.map.image}", 'new_region_src': f"{h.map.region_image}"}})
+            return JsonResponse({"status": "success", "data": {'new_src': f"{h.map.image}"}})
         except json.JSONDecodeError:
             return JsonResponse({"status": "error", "message": "Invalid JSON"}, status=400)
 
