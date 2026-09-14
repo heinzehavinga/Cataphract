@@ -73,6 +73,24 @@ def create_hex_border(size=72, colors=None):
         draw.line((points[i], points[i+1]), fill=colors[i], width=2)
     return img
 
+def create_hex_cross(size=72, colors=None):
+    # Create a blank image with transparent background
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    half = size // 2
+    quarter = size // 4
+    
+    # Draw six lines from center to middle of edge
+    draw.line(((half+1, half-1), (half+1, 0)), fill=colors[0], width=2)
+    draw.line(((half, half), (size*.88, quarter)), fill=colors[1], width=2)
+    draw.line(((half, half), (size*.88, half+quarter)), fill=colors[2], width=2)
+    draw.line(((half, half), (half, size)), fill=colors[3], width=2)
+    draw.line(((half, half), (size*.12, half+quarter)), fill=colors[4], width=2)
+    draw.line(((half, half), (size*.12, quarter)), fill=colors[5], width=2)
+
+    return img
+
 def render_map(map: Map) -> Image:
     size = 72
     tileset = get_tileset()
@@ -170,6 +188,57 @@ def render_faction_bounds_layer(map: Map) -> Image:
                 if not hex.region.faction in faction_colors:
                     faction_colors[hex.region.faction] = (random.randrange(0, 255), random.randrange(0, 255), random.randrange(0, 255))
                 colors[i] = faction_colors[hex.region.faction]
+        img = create_hex_border(size=size, colors=colors)
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    return target
+
+def render_roads_layer(map: Map) -> Image:
+    size = 72
+
+    # Make bitmap at correct size
+    target = Image.new("RGBA", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255, 0))
+    for hex in map.hexes.all():
+        if not hex.road:
+            continue
+
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        colors = [(0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)]
+        roads = str(hex.road)
+        for n, i in enumerate(["1", "2", "3", "4", "5", "6"]):
+            if i in roads:
+                colors[n] = (255, 0, 0, 255)
+        img = create_hex_cross(size=size, colors=colors)
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    return target
+
+def render_rivers_layer(map: Map) -> Image:
+    size = 72
+
+    # Make bitmap at correct size
+    target = Image.new("RGBA", (math.ceil(map.width*(size*.75)+size*.25), math.ceil((map.height+.5)*size)), (255, 255, 255, 0))
+    for hex in map.hexes.all():
+        if not hex.river:
+            continue
+
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        colors = [(0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)]
+        rivers = str(hex.river)
+        print(rivers)
+        for n, i in enumerate(["1", "2", "3", "4", "5", "6"]):
+            if i in rivers:
+                colors[n] = (0, 0, 255, 255)
         img = create_hex_border(size=size, colors=colors)
         y -= math.floor((img.size[1] - size)/2)
         x -= math.floor((img.size[0] - size)/2)

@@ -32,6 +32,8 @@ class MapView(TemplateView):
         context['layerRegionBoundsSrc'] = map.region_bounds_image
         context['layerFactionSrc'] = map.faction_image
         context['layerFactionBoundsSrc'] = map.faction_bounds_image
+        context['layerRoadsSrc'] = map.roads_image
+        context['layerRiversSrc'] = map.rivers_image
         context['name'] = map.name
         context['hexes'] = map.hexes.order_by('y', 'x').all()
         context['pallet'] = utils.get_tileset()
@@ -48,11 +50,11 @@ class MapView(TemplateView):
 
     def post(self, request, *args, **kwargs):
         try:
+            mapid = int(self.kwargs.get('mapid'))
+            map = Map.objects.get(id=mapid)
+
             calc_layer = request.GET.get('calc', None)
             if calc_layer == "regions":
-                mapid = int(self.kwargs.get('mapid'))
-                map = Map.objects.get(id=mapid)
-                # map.render()
                 map.calculate_regions()
                 map.render_region_layer()
                 map.render_region_bounds_layer()
@@ -65,27 +67,41 @@ class MapView(TemplateView):
                                                                    'new_faction_bounds_src': f"{map.render_faction_bounds_layer}",}})
 
             elif calc_layer == "overlays":
-                mapid = int(self.kwargs.get('mapid'))
-                map = Map.objects.get(id=mapid)
-                # map.render()
                 map.render_region_layer()
                 map.render_region_bounds_layer()
                 map.render_faction_layer()
                 map.render_faction_bounds_layer()
+                map.render_roads_layer()
+                map.render_rivers_layer()
                 return JsonResponse({"status": "success", "data": {'new_src': f"{map.image}",
                                                                    'new_region_src': f"{map.region_image}",
                                                                    'new_region_bounds_src': f"{map.region_bounds_image}",
-                                                                   'new_faction_src': f"{map.render_faction_layer}",
-                                                                   'new_faction_bounds_src': f"{map.render_faction_bounds_layer}",}})
+                                                                   'new_faction_src': f"{map.faction_image}",
+                                                                   'new_faction_bounds_src': f"{map.faction_bounds_image}",
+                                                                   'new_roads_src': f"{map.roads_image}",
+                                                                   'new_rivers_src': f"{map.rivers_image}",}})
 
             data = json.loads(request.body)
+            print("----")
+            print(data)
             h = Hex.objects.get(id=data['hex_id'])
-            h.type = int(data['type'])
-            tile = data.get('tile', "random")
-            if tile == "random":
-                tileset = utils.get_tileset()
-                h.tile = random.sample(tileset[h.type], 1)[0]
-            print("update map", map, "hex", h, "to", tile)
+            new_type = data['type']
+            if new_type == "road":
+                print("road!")
+                h.toggle_road(data['direction'])
+                print("update map", map, "hex", h, "new roads:", h.road)
+            elif new_type == "river":
+                print("river!")
+                h.toggle_river(data['direction'])
+                print("update map", map, "hex", h, "new river", h.river)
+            else:
+                h.type = int(new_type)
+                tile = data.get('tile', "random")
+                if tile == "random":
+                    tileset = utils.get_tileset()
+                    h.tile = random.sample(tileset[h.type], 1)[0]
+                print("update map", map, "hex", h, "to", tile)
+
             h.save()
             h.map.render()
 

@@ -170,6 +170,32 @@ class Map(models.Model):
         print("done. re-rendered and saved map:", self.faction_bounds_image)
         if old_file:
             default_storage.delete(old_file)
+    
+    def render_roads_layer(self):
+        from cataphract.mapimage import render_roads_layer
+        old_file = self.roads_image.name
+        target = render_roads_layer(self)
+        img_io = BytesIO()
+        target.save(img_io, format='PNG') # transparency=0
+        img_io.seek(0)
+        django_file = File(img_io, name=f"{self.name}_layer_roads.png")
+        self.roads_image.save(f"{self.name}_layer_roads.png", django_file, save=True)
+        print("done. re-rendered and saved map:", self.roads_image)
+        if old_file:
+            default_storage.delete(old_file)
+    
+    def render_rivers_layer(self):
+        from cataphract.mapimage import render_rivers_layer
+        old_file = self.rivers_image.name
+        target = render_rivers_layer(self)
+        img_io = BytesIO()
+        target.save(img_io, format='PNG') # transparency=0
+        img_io.seek(0)
+        django_file = File(img_io, name=f"{self.name}_layer_rivers.png")
+        self.rivers_image.save(f"{self.name}_layer_rivers.png", django_file, save=True)
+        print("done. re-rendered and saved map:", self.rivers_image)
+        if old_file:
+            default_storage.delete(old_file)
 
     def calculate_regions(self):
         from cataphract.mapimage import calculate_regions
@@ -205,11 +231,8 @@ class Hex(models.Model):
     map = models.ForeignKey(Map, on_delete=models.PROTECT, blank=True, null=True, related_name="hexes")
     region = models.ForeignKey(Region, on_delete=models.PROTECT, blank=True, null=True, related_name="hexes") #TODO: Should be change to stronghold
     settlement_score = models.IntegerField(default=20) #TODO: create algorithm to calculate this automatically
-    ## All roads start in the middle 1 top and then clockwise
-    road = models.BooleanField(default=True)
-    
-    #Based on edge 1 is the top edge and then clockwise.
-    river = models.IntegerField(default=0) #probably a 123456, with every side being a number so a river of 234 has river on sides 2 and 3 and 4
+    road = models.IntegerField(default=0)  # All roads start in the middle 1 top and then clockwise
+    river = models.IntegerField(default=0)  # Based on edge 1 is the top edge and then clockwise.
     last_foraged = models.DateTimeField("last foraging")
     foraged_amount_season = models.IntegerField(default=0) #Should reset every season TODO: Add season trigger
     def __str__(self):
@@ -298,6 +321,38 @@ class Hex(models.Model):
     @property
     def is_fort(self):
         return is_fort(self)
+
+    def toggle_road(self, direction):
+        directions = ['n', 'ne', 'se', 's', 'sw', 'nw']
+        dir = str(directions.index(direction) + 1)
+        road_list = list(str(self.road))
+        print("old road list", road_list)
+        if dir in road_list:
+            road_list.remove(f"{dir}")
+        else:
+            road_list.append(f"{dir}")
+        print(road_list)
+        if not road_list:
+            self.road = 0
+        else:
+            road_list.sort()
+            self.road = int(''.join(road_list))
+        self.save()
+
+    def toggle_river(self, direction):
+        directions = ['n', 'ne', 'se', 's', 'sw', 'nw']
+        dir = str(directions.index(direction) + 1)
+        river_list = list(str(self.river))
+        if dir in river_list:
+            river_list.remove(f"{dir}")
+        else:
+            river_list.append(f"{dir}")
+        if not river_list:
+            self.river = 0
+        else:
+            river_list.sort()
+            self.river = int(''.join(river_list))
+        self.save()
     
     def update_tile(self, tileset_name="wesnoth"):
         tileset_path = Path(settings.MEDIA_ROOT)/'tilesets'/tileset_name

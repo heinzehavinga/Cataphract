@@ -21,6 +21,8 @@
             <button class="layer-toggle" target="region-bounds-overlay">Toggle Region Bounds</button>
             <button class="layer-toggle" target="faction-overlay">Toggle Factions</button>
             <button class="layer-toggle" target="faction-bounds-overlay">Toggle Faction Bounds</button>
+            <button class="layer-toggle" target="roads-overlay">Toggle Roads</button>
+            <button class="layer-toggle" target="rivers-overlay">Toggle Rivers</button>
         </header>
         <main>
             <section id="map-section">
@@ -34,9 +36,21 @@
                 <img src="/media/{{ layerRegionBoundsSrc }}" class="map-overlay none" id="region-bounds-overlay">
                 <img src="/media/{{ layerFactionSrc }}" class="map-overlay none" id="faction-overlay">
                 <img src="/media/{{ layerFactionBoundsSrc }}" class="map-overlay none" id="faction-bounds-overlay">
+                <img src="/media/{{ layerRoadsSrc }}" class="map-overlay" id="roads-overlay">
+                <img src="/media/{{ layerRiversSrc }}" class="map-overlay" id="rivers-overlay">
                 <div id="cursor"></div>
+                <div id="edge-cursor" class="n"></div>
+                <div id="star-cursor" class="n"></div>
             </section>
-             <section id="pallet-section">             
+             <section id="pallet-section">
+                <div class="tile-container">
+                    <img class="tile" data-type="road" data-tile="road" data-tilename="road" src="/media/tilesets/wesnoth/road_river.png"></img>
+                    <details class="tile-list">
+                        <summary></summary>
+                        <img class="tile" data-type="road" data-tile="road" data-tilename="road" src="/media/tilesets/wesnoth/roads.png"></img>
+                        <img class="tile" data-type="river" data-tile="river" data-tilename="river" src="/media/tilesets/wesnoth/rivers.png"></img>
+                    </details>
+                </div>                
                 {% for type, files in pallet.items %}
                 <div class="tile-container">
                     <img class="tile random" data-type="{{type}}" data-tile="random" data-tilename="{{palletMap|get_item:type}}" src="/media/{{files.0}}"></img>

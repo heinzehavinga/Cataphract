@@ -54,6 +54,14 @@ body.map {
         opacity: 1;
         pointer-events: none;
     }
+    #roads-overlay {
+        opacity: 1;
+        pointer-events: none;
+    }
+    #rivers-overlay {
+        opacity: 1;
+        pointer-events: none;
+    }
 
     #pallet-section {
         position: absolute;
@@ -118,5 +126,63 @@ body.map {
         background: radial-gradient(circle, rgba(255, 255, 255, 0) 50%, rgba(200, 200, 200, 1) 75%);
         clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
         pointer-events: none;
+    }
+    #edge-cursor {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        opacity: .7;
+        height: 78px;
+        width: 78px;
+        translate: -3px -3px;
+        background-color: rgb(179, 0, 255);
+    }
+    #edge-cursor.nw {
+        clip-path: polygon(0% 50%, 25% 0%, 30% 7%, 7% 50%);
+    }
+    #edge-cursor.n {
+        clip-path: polygon(25% 0%, 75% 0%, 73% 7%, 27% 7%);
+    }
+    #edge-cursor.ne {
+        clip-path: polygon(75% 0%, 100% 50%, 93% 50%, 70% 7%);
+    }
+    #edge-cursor.se {
+        clip-path: polygon(100% 50%, 75% 100%, 72% 93%, 93% 50%);
+    }
+    #edge-cursor.s {
+        clip-path: polygon(25% 100%, 27% 93%, 72% 93%, 75% 100%);
+    }
+    #edge-cursor.sw {
+        clip-path: polygon(0% 50%, 7% 50%, 28% 93%, 25% 100%);
+    }
+
+    #star-cursor {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        opacity: .7;
+        height: 72px;
+        width: 72px;
+        background-color: rgb(255, 89, 0);
+    }
+    #star-cursor.nw {
+        clip-path: polygon(13% 23%, 52% 48%, 50% 52%, 11% 27%);
+    }
+    #star-cursor.n {
+        clip-path: polygon(48% 0%, 48% 50%, 52% 50%, 52% 0%);
+    }
+    #star-cursor.ne {
+        clip-path: polygon(87% 23%, 50% 48%, 52% 52%, 89% 27%);
+    }
+    #star-cursor.se {
+        clip-path: polygon(87% 77%, 50% 52%, 52% 48%, 89% 73%);
+    }
+    #star-cursor.s {
+        clip-path: polygon(48% 100%, 48% 50%, 52% 50%, 52% 100%);
+    }
+    #star-cursor.sw {
+        clip-path: polygon(13% 77%, 52% 52%, 50% 48%, 11% 73%);
     }
 }
