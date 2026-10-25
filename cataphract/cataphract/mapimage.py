@@ -6,7 +6,7 @@
 
 from cataphract.models import Commander, Map, Faction, Region
 from django.conf import settings
-from .utils import hex_distance, hextypes
+from .utils import PathResult, hex_distance, hextypes
 from PIL import Image, ImageDraw
 import math
 import random
@@ -244,6 +244,44 @@ def render_rivers_layer(map: Map) -> Image:
         x -= math.floor((img.size[0] - size)/2)
         target.paste(img, (math.ceil(x), math.ceil(y)), img)
     return target
+
+def render_path(path_result: PathResult) -> Image:
+    size = 72
+    print(path_result)
+    print(path_result.map)
+    target = Image.new("RGBA", (math.ceil(path_result.map.width*(size*.75)+size*.25), math.ceil((path_result.map.height+.5)*size)), (255, 255, 255, 0))
+    for hex in path_result.open:
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        img = create_hexagon(size=size, color=(0, 255, 0, 255))
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    for hex in path_result.closed:
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        img = create_hexagon(size=size, color=(0, 0, 255, 255))
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    for hex in path_result.path:
+        x = hex.x * (size*.75)
+        y = hex.y * size
+        if hex.x%2==1:
+            y += size/2
+
+        img = create_hexagon(size=size, color=(255, 0, 0, 255))
+        y -= math.floor((img.size[1] - size)/2)
+        x -= math.floor((img.size[0] - size)/2)
+        target.paste(img, (math.ceil(x), math.ceil(y)), img)
+    return target
+    
 
 def make_map(mapid: Map, commander:Commander = None) -> None:
     map = Map.objects.get(id=mapid)

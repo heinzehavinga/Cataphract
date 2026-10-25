@@ -11,6 +11,7 @@ router.register(r'commanders', views.CommanderViewSet)
 urlpatterns = [
     path("", views.index, name="index"),
     path("map/<int:mapid>", views.MapView.as_view()),
+    path("map/path", views.MapPathView.as_view()),
     path("calculaterecruit/<int:discordid>", views.CalculateRecruit.as_view()),
     path("commandersheet/<int:discordid>", views.Commandersheet.as_view()),
     path("moralecheck/<int:discordid>", views.MoraleCheck.as_view()), #TODO: Referee should only be able to make this call about an army

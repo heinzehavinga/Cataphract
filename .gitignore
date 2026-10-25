@@ -175,3 +175,4 @@ cython_debug/
 
 
 cataphract/media/maps/
+cataphract/media/temp_path.png

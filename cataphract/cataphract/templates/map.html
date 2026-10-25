@@ -23,6 +23,7 @@
             <button class="layer-toggle" target="faction-bounds-overlay">Toggle Faction Bounds</button>
             <button class="layer-toggle" target="roads-overlay">Toggle Roads</button>
             <button class="layer-toggle" target="rivers-overlay">Toggle Rivers</button>
+            <button class="" id="path-tool">Path tool</button>
         </header>
         <main>
             <section id="map-section">
@@ -38,9 +39,11 @@
                 <img src="/media/{{ layerFactionBoundsSrc }}" class="map-overlay none" id="faction-bounds-overlay">
                 <img src="/media/{{ layerRoadsSrc }}" class="map-overlay" id="roads-overlay">
                 <img src="/media/{{ layerRiversSrc }}" class="map-overlay" id="rivers-overlay">
+                <img src="/media/temp_path.png" class="map-overlay" id="path-overlay">
                 <div id="cursor"></div>
                 <div id="edge-cursor" class="n"></div>
                 <div id="star-cursor" class="n"></div>
+                <div id="cursor-A" class="none"></div>
             </section>
              <section id="pallet-section">
                 <div class="tile-container">

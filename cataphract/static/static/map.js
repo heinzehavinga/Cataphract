@@ -68,6 +68,30 @@ const updateHex = async (id, type, tile, direction=null) => {
     })
     .catch(error => console.error('Error:', error));
 }
+
+const pathCall = async (a, b) => {
+    console.log("call for a path", a, b)
+    fetch("/cataphract/map/path", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": csrftoken},
+        body: JSON.stringify({"a": a, "b": b}),
+    })
+    .then(response => {
+        if (response.status == 200) {
+            console.log("done. got path")
+        }
+        return response.json()
+    })
+    .then(json => {
+        console.log(">>>")
+        console.log(json)
+        document.getElementById("path-overlay").src = "/media/temp_path.png?t=" + Date.now();
+        
+    })
+    .catch(error => console.error('Error:', error));    
+}
+
+
 document.addEventListener("DOMContentLoaded", (_) => {
     mapEl = document.getElementById("map-image")
     regionEl = document.getElementById("region-overlay")
@@ -75,6 +99,8 @@ document.addEventListener("DOMContentLoaded", (_) => {
     factionEl = document.getElementById("faction-overlay")
     factionBoundsEl = document.getElementById("faction-bounds-overlay")
     mapUrl = mapEl.getAttribute("src")
+    cursorAEl = document.getElementById("cursor-A")
+    pathStartEl = null
     const allTiles = document.querySelectorAll(".tile")
     const cursorEl = document.getElementById("cursor")
     const edgeCursorEl = document.getElementById("edge-cursor")
@@ -94,6 +120,18 @@ document.addEventListener("DOMContentLoaded", (_) => {
                 updateHex(e.target.id, selectedType, selectedTile, oldStarClass)
             } else if (selectedType == "river") {
                 updateHex(e.target.id, selectedType, selectedTile, oldEdgeClass)
+            } else if (selectedType == "path-tool") {
+                console.log("path click")
+                if (pathStartEl == null) {
+                    pos = coordToPos(el.dataset.x, el.dataset.y)
+                    cursorAEl.style.left = `${pos[0]}px`
+                    cursorAEl.style.top = `${pos[1]}px`
+                    cursorAEl.classList.remove('none')
+                    pathStartEl = el
+                } else {
+                    pathCall(pathStartEl.id, el.id)
+                    pathStartEl = null
+                }
             } else {
                 updateHex(e.target.id, selectedType, selectedTile)
             }
@@ -139,4 +177,12 @@ document.addEventListener("DOMContentLoaded", (_) => {
             document.getElementById(el.getAttribute("target")).classList.toggle("none");
         })
     })
+
+    document.getElementById("path-tool").addEventListener("click", (e) => {
+        console.log("path toolling")
+        selectedType = "path-tool"
+
+    })
+
+
 })

@@ -6,7 +6,6 @@ import re
 
 from django.conf import settings
 
-
 hextypes = {
     0: "grassland",
     1: "forest",
@@ -85,7 +84,7 @@ def glob_re(pattern, path):
 
 def get_tileset(tileset_name="wesnoth"):
     tileset = {}
-    tileset_path = Path(settings.MEDIA_ROOT)/'tilesets'/tileset_name
+    tileset_path = Path(settings.MEDIA_ROOT)/"tilesets"/tileset_name
 
     for key, name in hextypes.items():
         tileset[key] = []
@@ -95,3 +94,76 @@ def get_tileset(tileset_name="wesnoth"):
         except Exception as e:
             pass
     return tileset
+
+
+class PathResult:
+    path = []
+    weights = []
+    length = None
+    weight = None
+    open = []
+    closed = []
+    map = None
+
+    def __init__(self, path):
+        self.path = path
+        self.map = path[0].map
+
+def get_path(a, b):
+    """
+    Provide a starting hex A and a target hex B.
+    The result is a list of hexes that lead from A to B.
+    The result will be an Path object:
+        Path.path: list of hexes that make up the path
+        Path.weights: list of weight per hex transition
+        Path.length: length of the path in hexes
+        Path.weight: length of the path in weights.
+    """
+
+    if not a.map == b.map:
+        raise ValueError(f"Cannot path hexes that are not on the same map: {a.Map} vs {b.Map}")
+    
+    print("from:", a)
+    print("to:", b)
+    open = []
+    closed = []
+
+    # open = {x: 1 for x in a.get_adjacent.all()}
+    open = list(a.get_adjacent.all())
+    for x in open:
+        x.h = hex_distance(x, b)
+        x.p = a
+    open.sort(key=lambda x: x.h)
+
+    end = None
+    while True:
+        if not open:
+            break
+
+        c = open.pop(0)
+        if c == b:
+            print("found")
+            end = c
+            break
+        print("c:", c, c.h)
+        closed.append(c)
+        for x in c.get_adjacent.all():
+            if x in open or x in closed:
+                continue
+            x.h = hex_distance(x, b)
+            x.p = c
+            open.append(x)
+        open.sort(key=lambda x: x.h)
+
+    path = []
+    while c != a:
+        print("path:", c, c.p)
+        path.append(c)
+        c = c.p
+    path.append(a)
+    path.reverse()
+
+    r =  PathResult(path)
+    r.open = open
+    r.closed = closed
+    return r

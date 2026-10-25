@@ -2,7 +2,7 @@ import json
 
 from rest_framework.views import APIView
 from django.http import HttpResponse, JsonResponse
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, View
 from rest_framework import permissions, viewsets
 from rest_framework.response import Response
 from .serializers import CommanderSerializer
@@ -111,6 +111,37 @@ class MapView(TemplateView):
 
     # def get(self, request, mapid):
         
+class MapPathView(View):
+    def post(self, request):
+        data = json.loads(request.body)
+        a_id = data.get('a')
+        b_id = data.get('b')
+        print("Map path post:", a_id, b_id)
+        a = Hex.objects.get(id=a_id)
+        b = Hex.objects.get(id=b_id)
+        print(a)
+        print(b)
+        path_result = utils.get_path(a, b)
+        print(path_result)
+
+        from cataphract.mapimage import render_path
+        target = render_path(path_result)
+        img_io = BytesIO()
+        target.save(img_io, format='PNG') # transparency=0
+        img_io.seek(0)
+        django_file = File(img_io, name=f"temp_path.png")
+        print("done. Rendered path:", django_file)
+        default_storage.delete("temp_path.png")
+        default_storage.save("temp_path.png", django_file)
+        # if old_file:
+        #     default_storage.delete(old_file)
+
+        r = {
+            'path': [x.id for x in path_result.path],
+            'open': [x.id for x in path_result.open],
+            'closed': [x.id for x in path_result.closed],
+        }
+        return JsonResponse(r)
 
 
 class CommanderViewSet(viewsets.ModelViewSet):
