@@ -47,6 +47,48 @@ hextypes = {
     40: "farm",
 }
 
+weights = {
+    # type: (weight, weight-on-road), # type name
+    0: (2,1), # grassland
+    1: (3,1), # forest
+    2: (3,1), # woodlands
+    3: (3,2), # hills
+    4: (4,2), # hillforest
+    5: (6,3), # mountain
+    6: (0,0), # sea
+    7: (0,0), # ocean
+    8: (1,1), # town
+    9: (1,1), # city
+    10: (1,1), # castle
+    11: (2,1), # fields
+    12: (6,2), # swamp
+    13: (6,2), # bog
+    14: (2,1), # floodplane
+    15: (6,2), # marsh
+    16: (4,3), # snow
+    17: (5,3), # snowforest
+    18: (5,3), # snowwoodlands
+    19: (5,4), # snowhills
+    20: (5,4), # snowhillforest
+    21: (0,0), # snowsea
+    22: (1,1), # snowtown
+    23: (1,1), # snowcastle
+    24: (4,1), # desert
+    25: (6,2), # deserthill
+    26: (6,2), # desertdunes
+    27: (4,1), # desertmesa
+    28: (4,1), # desertoasis
+    29: (3,1), # deserttribe
+    30: (2,1), # deserttown
+    31: (2,1), # desertcastle
+    32: (6,2), # rainforest
+    36: (1,1), # coasttowneast
+    37: (1,1), # coasttownwest
+    38: (1,1), # lighthouse
+    39: (1,1), # lair
+    40: (1,1), # farm
+}
+
 city_types = [9]
 town_types = [8, 22, 30, 36, 37]
 castle_types = [10, 23, 31]
@@ -57,6 +99,13 @@ fort_types.extend(castle_types)
 
 def is_fort(hex):
     return hex.type in fort_types
+
+def hextype_to_weight(Hex):
+    r = weights.get(Hex.type, None)
+    if not r:
+        raise ValueError(f"Unknown hex type: {Hex.type} for hex {Hex.x}, {Hex.y}: {Hex.type}")
+
+    return r
 
 def hex_distance(a, b):
     dX = abs(a.x - b.x) * .75
@@ -108,8 +157,10 @@ class PathResult:
     def __init__(self, path):
         self.path = path
         self.map = path[0].map
+        self.length = len(path)
+        self.weight = sum([x.w for x in path])
 
-def get_path(a, b):
+def get_path(a, b, roads_only=False):
     """
     Provide a starting hex A and a target hex B.
     The result is a list of hexes that lead from A to B.
@@ -122,20 +173,29 @@ def get_path(a, b):
 
     if not a.map == b.map:
         raise ValueError(f"Cannot path hexes that are not on the same map: {a.Map} vs {b.Map}")
-    
+
+    h_factor = 2
+    off_road_penalty = 0
     print("from:", a)
     print("to:", b)
     open = []
     closed = []
+    a.w = 0
+    a.h = hex_distance(a, b)
 
-    # open = {x: 1 for x in a.get_adjacent.all()}
-    open = list(a.get_adjacent.all())
-    for x in open:
-        x.h = hex_distance(x, b)
+    print("==", a, "w:", 0, "h:", a.h, "==")
+    for x, w in a.get_neighbours.items():
+        x.w = w
+        x.cw = w
+        x.h = x.cw + (hex_distance(x, b) * h_factor)
+        if w > 1:
+            x.h += off_road_penalty
         x.p = a
+        open.append(x)
+        print("--", x, "w:", x.w, "h:", x.h, "--")
+
     open.sort(key=lambda x: x.h)
 
-    end = None
     while True:
         if not open:
             break
@@ -143,21 +203,35 @@ def get_path(a, b):
         c = open.pop(0)
         if c == b:
             print("found")
-            end = c
             break
-        print("c:", c, c.h)
+        print("==", c, "w:", c.w, "h:", c.h, "==")
         closed.append(c)
-        for x in c.get_adjacent.all():
+        for x, w in c.get_neighbours.items():
             if x in open or x in closed:
+                # If the considered hex is already known, check if the weight is lower if our current hex would be the parent
+                if x in open:
+                    x = open[open.index(x)]
+                if x in closed:
+                    x = closed[closed.index(x)]
+                if (c.cw + w) < x.cw:
+                    x.w = w
+                    x.cw = c.cw + w
+                    x.h = x.cw + (hex_distance(x, b) * h_factor)
+                    x.p = c
                 continue
-            x.h = hex_distance(x, b)
+            x.w = w
+            x.cw = c.cw + w
+            x.h = x.cw + (hex_distance(x, b) * h_factor)
+            if w > 1:
+                x.h += off_road_penalty
             x.p = c
             open.append(x)
+            print("--", x, "w:", x.w, "cw:", x.cw, "h:", x.h, "--")
         open.sort(key=lambda x: x.h)
 
     path = []
     while c != a:
-        print("path:", c, c.p)
+        print("path:", c, c.p, c.w)
         path.append(c)
         c = c.p
     path.append(a)
@@ -166,4 +240,6 @@ def get_path(a, b):
     r =  PathResult(path)
     r.open = open
     r.closed = closed
+    print("!! total path weight:", r.weight)
+    print("!! total path length:", r.length)
     return r

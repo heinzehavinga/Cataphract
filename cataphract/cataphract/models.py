@@ -14,7 +14,7 @@ from django.core.files.storage import default_storage
 from operator import or_
 
 
-from .utils import hextype_to_name, is_fort
+from .utils import hextype_to_name, hextype_to_weight, is_fort
 faker = Faker('en_GB')
 
 
@@ -243,6 +243,10 @@ class Hex(models.Model):
         return hextype_to_name(self)
 
     @cached_property
+    def get_weight(self):
+        return hextype_to_weight(self)
+
+    @cached_property
     def get_adjacent(self):
         if self.x%2 == 0:
             # in case over even, hex left is, left Down 
@@ -295,28 +299,42 @@ class Hex(models.Model):
 
     @property
     def get_neighbours(self):
-        """Returns Neighbouring hexes and the travel costs."""
-        if self.x%2 == 0:
-            # in case over even, hex left is, left Down 
-            hexes = self.hex_set.filter(x=0)
+        """
+        Returns Neighbouring hexes and the travel costs.
 
-#Please add a description of this to the wiki!
-        #Check if x position is even or uneven.
-        # in case over even, hex left is, left Down 
-        # In case of odd, hex left is left up
+        Check all adjacent hexes.
+        Do we have a road to them? (use their road weight)
+        Is there a river between?: do no add them as neighbour
+        Do they have a weight of 0? (if so, don't add them as neighbour)
+        Return a dict with the valid neighbours are key and their travel weight as value
+        """
 
-#Getting neighbors
-#Get all surrounding hexes, so x same and Y one above and one below.
-# If odd neighbour are x of the same y-coordinate and one y coordinate down
-# If even neighbour are x of the same y-coordinate and one y coordinate up
-        hexes = self.hex_set.filter()
+        hexes = self.get_sorted_adjacent
+
+
+        r = {}
+        own_weight, own_weight_road = self.get_weight
+        for i, h in hexes.items():
+            other_weight, other_weight_road = h.get_weight
+            # print(i, h, self.road, str(i+1) in str(self.road))
+            if str(i+1) in str(self.road):
+                if other_weight_road == 0:
+                    continue
+                r[h] = (own_weight_road + other_weight_road) / 2
+            elif str(i+1) in str(self.river):
+                continue
+            else:
+                if other_weight == 0:
+                    continue
+                r[h] = (own_weight + other_weight) / 2
 
 #Then check if:
     #Do we have a road from this hex to that hex, than score +1
     #Does this hex, or the target hex have a river on the rib, then score -1
     #is the target hex A uncrossable terrain type? the score -100
     #return dict with scores
-        return round(hexes.aggregate(Sum('settlement_score'))['settlement_score__sum'],-2)
+        # return round(hexes.aggregate(Sum('settlement_score'))['settlement_score__sum'],-2)
+        return r
 
     @property
     def is_fort(self):

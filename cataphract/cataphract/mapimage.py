@@ -50,6 +50,13 @@ def create_hexagon(size=72, color=(128, 0, 128)):
     draw.polygon(points, fill=color)
     return img
 
+def create_text(txt, color=(255, 255, 255, 255), size=72):
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+
+    draw.text([size/4 + 2, size-12], txt, fill=color)
+    return img
+
 def create_hex_border(size=72, colors=None):
     # Create a blank image with transparent background
     img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
@@ -260,6 +267,10 @@ def render_path(path_result: PathResult) -> Image:
         y -= math.floor((img.size[1] - size)/2)
         x -= math.floor((img.size[0] - size)/2)
         target.paste(img, (math.ceil(x), math.ceil(y)), img)
+
+        text_img = create_text(f"{hex.w} | {hex.h}", (0, 0, 0, 255))
+        target.paste(text_img, (math.ceil(x), math.ceil(y)), text_img)
+
     for hex in path_result.closed:
         x = hex.x * (size*.75)
         y = hex.y * size
@@ -270,6 +281,10 @@ def render_path(path_result: PathResult) -> Image:
         y -= math.floor((img.size[1] - size)/2)
         x -= math.floor((img.size[0] - size)/2)
         target.paste(img, (math.ceil(x), math.ceil(y)), img)
+
+        text_img = create_text(f"{hex.w} | {hex.h}")
+        target.paste(text_img, (math.ceil(x), math.ceil(y)), text_img)
+        
     for hex in path_result.path:
         x = hex.x * (size*.75)
         y = hex.y * size
@@ -280,6 +295,9 @@ def render_path(path_result: PathResult) -> Image:
         y -= math.floor((img.size[1] - size)/2)
         x -= math.floor((img.size[0] - size)/2)
         target.paste(img, (math.ceil(x), math.ceil(y)), img)
+
+        text_img = create_text(f"{hex.w} | {hex.h}")
+        target.paste(text_img, (math.ceil(x), math.ceil(y)), text_img)
     return target
     
 
