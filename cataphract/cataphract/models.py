@@ -14,7 +14,7 @@ class World(models.Model):
     discord_channel_name = models.CharField(default="cataphracts")
     world_name = models.CharField(default=faker.last_name)
     world_width = models.IntegerField(default=0) #width in hexes
-    world_height = models.IntegerField(default=0) #height in hexes #TODO make hexes automatically when creating world?
+    world_height = models.IntegerField(default=0) #height in hexes 
     start_time = models.DateTimeField("when did the game start", default=datetime.now)
     last_tick  = models.DateTimeField("last ingame tick", default=datetime.now)
     tick_speed = models.IntegerField(default=4) #Hours between each tick
@@ -22,7 +22,6 @@ class World(models.Model):
 # class Referee: #todo these should be Django users instead, as they might need to login to do some things
 #     name = models.CharField(max_length=200, default=faker.name)
 #     discord_id = models.BigIntegerField(default=0)
-
 
 class Modifier(models.Model): 
     #TODO: This should probably be a longer list but for know it's fine.
@@ -56,7 +55,6 @@ class Modifier(models.Model):
     recruitement_rate_good_country_bonus = models.FloatField(default=0) #per settlementscore on hex
 
 # class Weathertypes(models.Model): #TODO: This is a big one, to do weahter in this game?
-
 
 class Faction(models.Model):
     #TODO: Add a banner image
@@ -119,10 +117,9 @@ class Hex(models.Model):
     y = models.IntegerField(default=0)
     ##Type of landscape
     type = models.IntegerField(default=0)
-
     region = models.ForeignKey(Region, on_delete=models.PROTECT, blank=True, null=True) #TODO: Should be change to stronghold
     settlement_score = models.IntegerField(default=20) #TODO: create algorithm to calculate this automatically
-    ## All roads start in the middle 1 top and than clockwise
+    ## Road are now a boolean, Civ style
     road = models.BooleanField(default=True)
     
     #Based on ribs 1 is the top rib and then clockwise.
@@ -134,17 +131,18 @@ class Hex(models.Model):
 
     @property
     def get_neighbours(self):
+        hexes = Hex.objects.filter(x__range(self.x-1, self.x+1),y__range(self.y-1, self.y+1)).values()
+        return hexes
+    
+    @property
+    def get_forage_score(self,offset=1):
         "Returns Neighbouring hexes and the travel costs."
-#Please add a description of this to the wiki!
+        #Please add a description of this to the wiki!
         #Check if x position is even or uneven.
         # in case over even, hex left is, left Down 
         # In case of odd, hex left is left up
-
-#Getting neighbors
-#Get all surrounding hexes, so x same and Y one above and one below.
-# If odd neighbour are x of the same y-coordinate and one y coordinate down
-# If even neighbour are x of the same y-coordinate and one y coordinate up
-        hexes = self.hex_set.filter()
+        
+        hexes = Hex.objects.filter(x__range(self.x-offset, self.x+offset),y__range(self.y-offset, self.y+offset)).values()
 
 #Then check if:
     #Do we have a road from this hex to that hex, than score +1
@@ -161,7 +159,7 @@ class Player(models.Model):
     def __str__(self):
         return self.name
 
-class Commander(models.Model): #Need to add perks and feats! How will we program those in?
+class Commander(models.Model): 
     list_display = ("name", "faction")
     name = models.CharField(max_length=200, default=faker.name)
     player_id = models.ForeignKey(Player, on_delete=models.PROTECT, blank=True, null=True)
@@ -176,7 +174,7 @@ class Commander(models.Model): #Need to add perks and feats! How will we program
     location = models.ForeignKey(Hex, on_delete=models.PROTECT)
     def __str__(self):
         return self.name
-    #Add attributes, items etc.
+    
 
     def save(self, *args, **kwargs):
         if not self.pk:
@@ -248,6 +246,11 @@ class Commander(models.Model): #Need to add perks and feats! How will we program
                 trait.owners.add(self)
                 trait.save()
         
+class PlayerThreads(models.Models):
+    player1_id = models.ForeignKey(Player, on_delete=models.PROTECT, on_delete=models.PROTECT, related_name='commander_1', blank=True, null=True)
+    player2_id = models.ForeignKey(Player, on_delete=models.PROTECT, on_delete=models.PROTECT, related_name='commander_2', blank=True, null=True)
+    discord_thread_id =  models.CharField(max_length=200, blank=True, null=True)
+    thread_open = models.BooleanField()
 
 class Item(Modifier):
     name = models.CharField(max_length=200, default=faker.first_name)
@@ -261,7 +264,7 @@ class Trait(Modifier):
     def __str__(self):
         return self.name
 
-class ObservedHex(Hex): #Can we inheret
+class ObservedHex(Hex):
     Commander = models.ForeignKey(Commander, on_delete=models.PROTECT, blank=True, null=True) #These should be deleted if Commander dies?
     Date_Observed = models.DateTimeField("last observed")
     def __str__(self):
@@ -390,7 +393,7 @@ class Detachment(models.Model):
     
     @property
     def scout_distance(self):
-        "Returns the required supplies per day"
+        "Returns the scout distance of this unit"
         return self.unittype.scout_distance
     
     @property
@@ -400,7 +403,7 @@ class Detachment(models.Model):
 
     @property
     def supplies_days_left(self):
-        "Returns the required supplies per day"
+        "Returns the amount of days left on currect supplies"
         return round(self.supplies_per_day/self.supplies, 2)
 
 class playerMessage(models.Model):

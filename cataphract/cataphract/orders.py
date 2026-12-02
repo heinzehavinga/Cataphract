@@ -28,7 +28,6 @@ def order_tick():
                 
                 elif order.order == 9:
                     h_loot(order)            
-
         
         Army.all().save()
         
@@ -65,14 +64,21 @@ def build():
     return True
 
 def forage():
-    
     #Takes a full day
-    #if completed
+    #if completed calculate supplies on settlement setting
 
     return True
 
 def rest(order):
     #If new week is reached add 1 morale to army (or eeach )
+    weeks = (order.date_start - order.date_end).weeks
+    if weeks < order.week_counter:
+        order.week_counter = weeks
+        order.save()
+        for detachment in order.commander.army.detachment.all():
+            detachment.morale = detachment.morale +1
+            detachment.save()
+            
     #If rest time is completed
     return True
 

@@ -81,6 +81,7 @@ class OrderList(APIView):
         commander = player.commander_set.filter(discord_channel_id=channelid).first()
         army = commander.army_set.first()
         #Check if other army is present in same hex
+
         ArmyPresent = True
         #Check if other army is in harrying range
         ArmyHarry = True
@@ -138,34 +139,22 @@ class Tick(APIView):
         """
         Move the game forward four hours.
         """
+
+        #TODO: base this one Discord id?
         world = World.first()
         now =  world.last_tick + timedelta(hours=world.tick_speed)
         
         world.last_tick = now
         world.save()
         
-        
         #Updates the status of all the ongoing orders.
         order_tick()
 
         response = {}
 
-        #Add all mapimage URL's and army sheets
-        response['armies'] = []
-        for army in Army.all():
-            armystatus = {}
-            armystatus['imageurl'] = "placeholder.jpg"
-            response['armies'].append(armystatus)
-        
-        #Add all commander that reside on the same space
-        response['channelsopen'] = []
-
-
-        ##Construct a giant response object that the bot uses to keep user up to date about what's happening,
-        #Recieve their maps image
-        #Recieve messages
-        #Recieve news 
-        # also, open up channels with player that are on the same hex 
+        response['threads'] = PlayerThreads.all()
+        # response['messages'] = PlayerThreads.all()
+        # response['news'] = PlayerThreads.all()
         return Response(response)
     
  
