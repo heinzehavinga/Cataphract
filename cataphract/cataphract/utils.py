@@ -160,7 +160,7 @@ class PathResult:
         self.length = len(path)
         self.weight = sum([x.w for x in path])
 
-def get_path(a, b, roads_only=False):
+def get_path(a, b, off_road_penalty=0):
     """
     Provide a starting hex A and a target hex B.
     The result is a list of hexes that lead from A to B.
@@ -175,15 +175,12 @@ def get_path(a, b, roads_only=False):
         raise ValueError(f"Cannot path hexes that are not on the same map: {a.Map} vs {b.Map}")
 
     h_factor = 2
-    off_road_penalty = 0
-    print("from:", a)
-    print("to:", b)
+    print("Path from", a, "to", b)
     open = []
     closed = []
     a.w = 0
     a.h = hex_distance(a, b)
 
-    print("==", a, "w:", 0, "h:", a.h, "==")
     for x, w in a.get_neighbours.items():
         x.w = w
         x.cw = w
@@ -192,7 +189,6 @@ def get_path(a, b, roads_only=False):
             x.h += off_road_penalty
         x.p = a
         open.append(x)
-        print("--", x, "w:", x.w, "h:", x.h, "--")
 
     open.sort(key=lambda x: x.h)
 
@@ -204,7 +200,6 @@ def get_path(a, b, roads_only=False):
         if c == b:
             print("found")
             break
-        print("==", c, "w:", c.w, "h:", c.h, "==")
         closed.append(c)
         for x, w in c.get_neighbours.items():
             if x in open or x in closed:
@@ -226,12 +221,10 @@ def get_path(a, b, roads_only=False):
                 x.h += off_road_penalty
             x.p = c
             open.append(x)
-            print("--", x, "w:", x.w, "cw:", x.cw, "h:", x.h, "--")
         open.sort(key=lambda x: x.h)
 
     path = []
     while c != a:
-        print("path:", c, c.p, c.w)
         path.append(c)
         c = c.p
     path.append(a)
@@ -240,6 +233,5 @@ def get_path(a, b, roads_only=False):
     r =  PathResult(path)
     r.open = open
     r.closed = closed
-    print("!! total path weight:", r.weight)
-    print("!! total path length:", r.length)
+    print("Path made. Length:", r.length, "weight:", r.weight)
     return r
